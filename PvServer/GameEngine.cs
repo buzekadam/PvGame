@@ -28,6 +28,10 @@ namespace PvServer
         public string MessageToOldRoom { get; set; } = "";
         public string? OldRoomId { get; set; }
         public bool GameCompleted { get; set; } = false;
+
+        // When true, the Server should save the player's state and
+        // gracefully close their connection after sending the message.
+        public bool DisconnectRequested { get; set; } = false;
     }
 
     public class GameEngine
@@ -95,6 +99,9 @@ namespace PvServer
                 case "shout": return CmdShout(player, parts.Length > 1 ? parts[1] : "");
                 case "status": return CmdStatus(player);
                 case "stats": return CmdStats();
+                case "quit":
+                case "exit":
+                case "leave": return CmdQuit(player);
                 default: return new CommandResult { MessageToPlayer = "Unknown command. Type 'help' for a list of commands." };
             }
         }
@@ -119,6 +126,7 @@ namespace PvServer
             sb.AppendLine("shout <text>   - Shout to everyone on the server");
             sb.AppendLine("status         - Show your stats");
             sb.AppendLine("stats          - Show the completion leaderboard");
+            sb.AppendLine("quit           - Save your progress and disconnect");
             return new CommandResult { MessageToPlayer = sb.ToString() };
         }
 
@@ -566,6 +574,21 @@ namespace PvServer
             else for (int i = 0; i < stats.Count; i++)
                 sb.AppendLine($"  {i + 1}. {stats[i].PlayerName} - {stats[i].CompletedAt}");
             return new CommandResult { MessageToPlayer = sb.ToString() };
+        }
+
+        // === QUIT / EXIT / LEAVE ===
+        // This command allows the player to gracefully save and disconnect.
+        // The DisconnectRequested flag tells the Server to close the connection
+        // AFTER sending the farewell message. The actual saving is handled
+        // by the Server's finally block (just like a normal disconnect).
+        private CommandResult CmdQuit(Player player)
+        {
+            return new CommandResult
+            {
+                MessageToPlayer = $"Goodbye, {player.Name}! Your progress has been saved.",
+                MessageToRoom = $"{player.Name} left the game.",
+                DisconnectRequested = true
+            };
         }
 
         // ===================== HELPER METHODS =====================

@@ -9,11 +9,13 @@ namespace PvServer
     // =========================================================================
     // PlayerSave.cs - Saves and loads player progress to/from JSON files.
     //
-    // When a player disconnects, their state (position, inventory, HP, gold)
-    // is saved to a file. When they reconnect with the same name, the state
-    // is restored so they can continue where they left off.
+    // Each player has ONE save file stored on the server, identified by
+    // their username. The file contains:
+    //   - Authentication data (password hash + salt)
+    //   - Game state (position, inventory, HP, gold, etc.)
     //
-    // NO AUTHENTICATION: We simply save by player name (no passwords).
+    // IMPORTANT: Passwords are NEVER stored in plain text!
+    // See AuthService.cs for an explanation of how hashing works.
     // =========================================================================
 
     public class PlayerSave
@@ -39,9 +41,16 @@ namespace PvServer
 
             try
             {
+                // When saving, we must PRESERVE the existing password hash and salt.
+                // The player's credentials don't change during gameplay, but if we
+                // create a new SaveData without them, we'd lose the login info!
+                SaveData? existing = Load(player.Name);
+
                 var data = new SaveData
                 {
                     Name = player.Name,
+                    PasswordHash = existing?.PasswordHash ?? "",
+                    PasswordSalt = existing?.PasswordSalt ?? "",
                     CurrentRoomId = player.CurrentRoom?.Id ?? player.CurrentRoomId,
                     Inventory = player.Inventory,
                     Hp = player.Hp,
@@ -168,10 +177,16 @@ namespace PvServer
         }
     }
 
-    // Simple data class for saving/loading player state
+    // Data class for saving/loading player state (including authentication).
+    // This is what gets serialized to/from JSON on disk.
     public class SaveData
     {
+        // --- Authentication fields ---
         public string Name { get; set; } = "";
+        public string PasswordHash { get; set; } = "";  // The hashed password (NEVER plain text!)
+        public string PasswordSalt { get; set; } = "";  // The unique salt used for this player
+
+        // --- Game state fields ---
         public string CurrentRoomId { get; set; } = "dungeon_cell";
         public List<string> Inventory { get; set; } = new List<string>();
         public int Hp { get; set; } = 50;

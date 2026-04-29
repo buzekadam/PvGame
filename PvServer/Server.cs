@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Text.Json;
 using System.Threading.Tasks;
 using PvServer.Models;
 
@@ -14,9 +15,10 @@ namespace PvServer
     //
     // This class handles:
     //   1. Accepting new client connections (async)
-    //   2. Asking each client for their name (NO password/login!)
+    //   2. Login/Register flow with hashed passwords (see AuthService.cs)
     //   3. Reading commands from clients and passing them to GameEngine
     //   4. Sending the results back to the right clients
+    //   5. Saving player state on disconnect (including graceful "quit")
     //
     // The actual game logic lives in GameEngine. This class is just the
     // "networking glue" that connects players to the engine.
@@ -110,55 +112,131 @@ namespace PvServer
                 client = new ConnectedClient(player, tcp);
                 string ep = tcp.Client.RemoteEndPoint?.ToString() ?? "unknown";
 
-                // --- Simple name prompt (NO authentication) ---
-                await client.SendAsync("=== Welcome to Castle Dungeon! ===");
-                await client.SendAsync("Enter your name:");
+                // =============================================================
+                // LOGIN / REGISTER FLOW
+                // The player must either log in to an existing account or create
+                // a new one. Passwords are hashed with SHA-256 + salt before
+                // being saved. See AuthService.cs for a full explanation.
+                // =============================================================
 
+                await client.SendAsync("=== Welcome to Castle Dungeon! ===");
+                await client.SendAsync("1) Log in");
+                await client.SendAsync("2) Register new account");
+                await client.SendAsync("Enter your choice (1 or 2):");
+
+                string? choice = await client.Reader.ReadLineAsync();
+                if (choice == null) { tcp.Close(); return; }
+
+                // --- Ask for username ---
+                await client.SendAsync("Enter your username:");
                 string? name = await client.Reader.ReadLineAsync();
-                if (string.IsNullOrWhiteSpace(name)) name = "Adventurer";
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    await client.SendAsync("Invalid username. Disconnecting.");
+                    tcp.Close();
+                    return;
+                }
                 player.Name = name.Trim();
 
-                // --- DUPLICATE NAME CHECK ---
-                // We must prevent two players from connecting with the same name,
-                // because the save system and message routing both use the name
-                // as a unique identifier. If we allow duplicates, the game state
-                // would break (wrong player gets messages, saves overwrite each other).
-                //
-                // BEST PRACTICE in C#: When comparing strings where case should
-                // not matter (e.g., "Hero" == "hero" == "HERO"), use:
-                //   string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
-                // This is safer and faster than converting both to .ToLower().
+                // --- Check for duplicate active connections (case-insensitive) ---
+                // See previous implementation for explanation of OrdinalIgnoreCase.
                 bool nameAlreadyTaken;
                 lock (_lock)
                 {
                     nameAlreadyTaken = _players.Any(p =>
                         string.Equals(p.Name, player.Name, StringComparison.OrdinalIgnoreCase));
                 }
-
                 if (nameAlreadyTaken)
                 {
-                    await client.SendAsync("This name is already in use. Please reconnect with a different name.");
+                    await client.SendAsync("This name is already connected. Please reconnect with a different name.");
                     await _logger.Info($"Rejected duplicate name: {player.Name} from {ep}");
                     tcp.Close();
-                    return; // Exit this method cleanly — the server keeps running for everyone else
+                    return;
+                }
+
+                // --- Ask for password ---
+                await client.SendAsync("Enter your password:");
+                string? password = await client.Reader.ReadLineAsync();
+                if (string.IsNullOrWhiteSpace(password))
+                {
+                    await client.SendAsync("Password cannot be empty. Disconnecting.");
+                    tcp.Close();
+                    return;
+                }
+                password = password.Trim();
+
+                // --- Load existing save (if any) ---
+                SaveData? existingSave = _playerSave.Load(player.Name);
+
+                if (choice.Trim() == "2")
+                {
+                    // ========== REGISTRATION ==========
+                    // Check if this username is already registered
+                    if (existingSave != null && !string.IsNullOrEmpty(existingSave.PasswordHash))
+                    {
+                        await client.SendAsync("This username is already registered. Please log in instead.");
+                        tcp.Close();
+                        return;
+                    }
+
+                    // Create new account: generate salt, hash password, save to disk
+                    string salt = AuthService.GenerateSalt();
+                    string hash = AuthService.HashPassword(password, salt);
+
+                    // Create a fresh save file with the new credentials
+                    var newSave = new SaveData
+                    {
+                        Name = player.Name,
+                        PasswordHash = hash,
+                        PasswordSalt = salt
+                    };
+
+                    // Write the initial save to disk
+                    var options = new JsonSerializerOptions { WriteIndented = true };
+                    string json = JsonSerializer.Serialize(newSave, options);
+                    string savePath = Path.Combine(_config.SavePath, $"{player.Name.ToLower()}.json");
+                    if (!Directory.Exists(_config.SavePath)) Directory.CreateDirectory(_config.SavePath);
+                    File.WriteAllText(savePath, json);
+
+                    // Place the new player in the starting room
+                    _engine.PlacePlayerInRoom(player);
+
+                    await client.SendAsync($"Account created! Welcome, {player.Name}!");
+                    await _logger.Info($"New account registered: {player.Name} from {ep}");
+                }
+                else
+                {
+                    // ========== LOGIN ==========
+                    // Verify the password against the stored hash
+                    if (existingSave == null || string.IsNullOrEmpty(existingSave.PasswordHash))
+                    {
+                        await client.SendAsync("No account found with that name. Please register first.");
+                        tcp.Close();
+                        return;
+                    }
+
+                    // Use AuthService to verify the password:
+                    // It hashes the typed password with the stored salt,
+                    // then compares it to the stored hash.
+                    bool passwordCorrect = AuthService.VerifyPassword(
+                        password, existingSave.PasswordHash, existingSave.PasswordSalt);
+
+                    if (!passwordCorrect)
+                    {
+                        await client.SendAsync("Incorrect password. Disconnecting.");
+                        await _logger.Info($"Failed login attempt for {player.Name} from {ep}");
+                        tcp.Close();
+                        return;
+                    }
+
+                    // Password is correct — restore the player's saved state
+                    _playerSave.ApplyToPlayer(player, existingSave, _world.Rooms);
+                    await client.SendAsync($"Welcome back, {player.Name}! Your progress has been restored.");
                 }
 
                 await _logger.PlayerConnect(player.Name, ep);
 
-                // Try to load saved progress
-                var saveData = _playerSave.Load(player.Name);
-                if (saveData != null)
-                {
-                    _playerSave.ApplyToPlayer(player, saveData, _world.Rooms);
-                    await client.SendAsync($"Welcome back, {player.Name}! Your progress has been restored.");
-                }
-                else
-                {
-                    _engine.PlacePlayerInRoom(player);
-                    await client.SendAsync($"Welcome, {player.Name}! You are a new adventurer.");
-                }
-
-                // Register the player
+                // Register the player in the active lists
                 lock (_lock) { _clients.Add(client); _players.Add(player); }
 
                 await client.SendAsync("Type 'help' to see available commands.\n");
@@ -172,7 +250,7 @@ namespace PvServer
                 while (true)
                 {
                     string? input = await client.Reader.ReadLineAsync();
-                    if (input == null) break; // Client disconnected
+                    if (input == null) break; // Client disconnected unexpectedly
                     if (string.IsNullOrWhiteSpace(input)) continue;
 
                     await _logger.Command(player.Name, input.Trim());
@@ -182,6 +260,15 @@ namespace PvServer
 
                     // Send results to the appropriate recipients
                     await DispatchResult(client, result);
+
+                    // If the player typed "quit", "exit", or "leave",
+                    // the engine sets DisconnectRequested = true.
+                    // We break out of the loop, which triggers the finally block
+                    // that saves the player state and cleans up the connection.
+                    if (result.DisconnectRequested)
+                    {
+                        break;
+                    }
                 }
             }
             catch (Exception ex) { await _logger.Error($"Client error: {ex.Message}"); }
@@ -204,6 +291,7 @@ namespace PvServer
                 tcp.Close();
             }
         }
+
 
         /// <summary>
         /// Sends the CommandResult messages to the right recipients.
