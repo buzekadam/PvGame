@@ -1,0 +1,107 @@
+{
+  "startRoom": "dungeon_cell",
+  "rooms": {
+    "dungeon_cell": {
+      "name": "Dark Dungeon Cell",
+      "description": "Your cell. The iron bars are broken from artillery shockwaves. The way out is clear.",
+      "items": ["key"],
+      "npcs": ["prisoner"],
+      "exits": { "north": "corridor" },
+      "isLocked": false, "lockCondition": null
+    },
+    "corridor": {
+      "name": "Stone Corridor",
+      "description": "A long stone corridor lit by flickering torches. The air is thick with dust and smoke.",
+      "items": [],
+      "npcs": ["guard"],
+      "exits": { "south": "dungeon_cell", "east": "armory", "north": "guard_tower" },
+      "isLocked": false, "lockCondition": null
+    },
+    "armory": {
+      "name": "Armory",
+      "description": "A room full of weapon racks. Most have already been emptied by the garrison. Broken arrows litter the floor.",
+      "items": ["sword", "shield"],
+      "npcs": [],
+      "exits": { "west": "corridor", "north": "kitchen" },
+      "isLocked": false, "lockCondition": null
+    },
+    "guard_tower": {
+      "name": "Guard Tower",
+      "description": "A spiral staircase leads up into the tower. Through the window you can see the besieging army. The air reeks of sulfur.",
+      "items": ["health_potion"],
+      "npcs": ["goblin"],
+      "exits": { "south": "corridor", "east": "ramparts" },
+      "isLocked": false, "lockCondition": null
+    },
+    "ramparts": {
+      "name": "Castle Ramparts",
+      "description": "Wide castle walls with a view of the surrounding countryside. Some battlements have been destroyed by cannon fire.",
+      "items": ["arrow"],
+      "npcs": ["orc"],
+      "exits": { "west": "guard_tower", "north": "north_tower" },
+      "isLocked": false, "lockCondition": null
+    },
+    "north_tower": {
+      "name": "North Tower",
+      "description": "A dark, abandoned tower. Ancient scrolls and a strange glowing crystal sit on a dusty table. You can feel magic in the air.",
+      "items": ["magic_crystal"],
+      "npcs": [],
+      "exits": { "south": "ramparts" },
+      "isLocked": false, "lockCondition": null
+    },
+    "kitchen": {
+      "name": "Castle Kitchen",
+      "description": "A large castle kitchen. Steam rises from a cauldron over the fire. Leftover food and wine barrels cover the table.",
+      "items": ["bread"],
+      "npcs": ["cook"],
+      "exits": { "south": "armory", "east": "great_hall" },
+      "isLocked": false, "lockCondition": null
+    },
+    "great_hall": {
+      "name": "Great Hall",
+      "description": "A majestic throne room with soaring ceilings. Tapestries depicting ancient battles hang on the walls. The throne stands empty.",
+      "items": ["royal_seal"],
+      "npcs": ["knight"],
+      "exits": { "west": "kitchen", "north": "library", "east": "courtyard" },
+      "isLocked": false, "lockCondition": null
+    },
+    "library": {
+      "name": "Library",
+      "description": "An enormous room filled with bookshelves. Some shelves have collapsed and books are scattered across the floor.",
+      "items": ["scroll_of_strength"],
+      "npcs": ["librarian"],
+      "exits": { "south": "great_hall", "east": "alchemy_lab" },
+      "isLocked": true,
+      "lockCondition": { "type": "item", "requiredItem": "key", "message": "The library door is locked. You need a key." }
+    },
+    "alchemy_lab": {
+      "name": "Alchemy Lab",
+      "description": "A strange workshop full of flasks, distillation equipment, and suspicious ingredients. Everything is covered in dust.",
+      "items": ["strength_potion"],
+      "npcs": ["alchemist"],
+      "exits": { "west": "library" },
+      "isLocked": false, "lockCondition": null
+    },
+    "courtyard": {
+      "name": "Castle Courtyard",
+      "description": "A spacious courtyard. A well stands in the center. To the north looms the massive main gate.",
+      "items": [],
+      "npcs": [],
+      "exits": { "west": "great_hall", "north": "main_gate" },
+      "isLocked": false, "lockCondition": null
+    },
+    "main_gate": {
+      "name": "Main Gate",
+      "description": "The mighty castle gate. Beyond it lies freedom — but a dark figure blocks the way. The air around it shimmers with evil energy.",
+      "items": [],
+      "npcs": ["demon"],
+      "exits": { "south": "courtyard" },
+      "isLocked": true,
+      "lockCondition": {
+        "type": "items",
+        "requiredItems": ["royal_seal", "magic_crystal"],
+        "message": "The gate is sealed by powerful magic. You need the Royal Seal and the Magic Crystal to break the spell."
+      }
+    }
+  }
+}

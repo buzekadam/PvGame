@@ -1,0 +1,21 @@
+{
+  "shops": {
+    "kitchen_shop": {
+      "name": "Martha's Kitchen",
+      "sellItems": [
+        { "itemId": "bread", "price": 5 },
+        { "itemId": "health_potion", "price": 15 }
+      ],
+      "buyMultiplier": 0.5
+    },
+    "alchemy_shop": {
+      "name": "Zoran's Alchemy Lab",
+      "sellItems": [
+        { "itemId": "health_potion", "price": 12 },
+        { "itemId": "strength_potion", "price": 20 },
+        { "itemId": "greater_health_potion", "price": 35 }
+      ],
+      "buyMultiplier": 0.6
+    }
+  }
+}

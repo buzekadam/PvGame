@@ -1,0 +1,9 @@
+{
+  "port": 5000,
+  "maxPlayers": 20,
+  "dataPath": "Data",
+  "savePath": "Saves",
+  "logPath": "Logs",
+  "debugMode": false,
+  "autoSaveIntervalSeconds": 300
+}

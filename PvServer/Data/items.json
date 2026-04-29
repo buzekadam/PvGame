@@ -1,0 +1,17 @@
+{
+  "items": {
+    "key": { "name": "Old Key", "description": "A rusty key. It might unlock some doors in the castle.", "type": "key", "value": 5 },
+    "sword": { "name": "Steel Sword", "description": "A solid sword with a sharp blade. Good for combat.", "type": "weapon", "value": 25, "attackBonus": 10 },
+    "shield": { "name": "Wooden Shield", "description": "A shield reinforced with iron bands. Provides some protection.", "type": "armor", "value": 20, "defenseBonus": 5 },
+    "health_potion": { "name": "Health Potion", "description": "A red liquid in a small bottle. Restores 30 HP.", "type": "consumable", "value": 15, "effect": { "type": "heal", "amount": 30 } },
+    "strength_potion": { "name": "Strength Potion", "description": "A yellow liquid. Temporarily increases attack by 5 for 3 turns.", "type": "consumable", "value": 20, "effect": { "type": "buff_attack", "amount": 5, "duration": 3 } },
+    "arrow": { "name": "Sharp Arrow", "description": "An arrow with a steel tip. Can be sold.", "type": "misc", "value": 3 },
+    "bread": { "name": "Bread", "description": "Fresh bread. Restores 10 HP.", "type": "consumable", "value": 5, "effect": { "type": "heal", "amount": 10 } },
+    "royal_seal": { "name": "Royal Seal", "description": "A golden seal with the royal crest. It radiates ancient power.", "type": "quest", "value": 0 },
+    "magic_crystal": { "name": "Magic Crystal", "description": "A glowing crystal filled with magical energy. It vibrates in your hand.", "type": "quest", "value": 0 },
+    "scroll_of_strength": { "name": "Scroll of Strength", "description": "An old scroll. Reading it permanently increases attack by 3.", "type": "consumable", "value": 30, "effect": { "type": "permanent_attack", "amount": 3 } },
+    "gold_ring": { "name": "Gold Ring", "description": "A shiny gold ring. Has high value.", "type": "misc", "value": 50 },
+    "greater_health_potion": { "name": "Greater Health Potion", "description": "A large bottle of red liquid. Restores 60 HP.", "type": "consumable", "value": 35, "effect": { "type": "heal", "amount": 60 } },
+    "iron_helmet": { "name": "Iron Helmet", "description": "A heavy helmet made of wrought iron. Increases defense.", "type": "armor", "value": 30, "defenseBonus": 3 }
+  }
+}

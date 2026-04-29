@@ -1,0 +1,72 @@
+{
+  "dialogs": {
+    "prisoner_dialog": {
+      "startNode": "start",
+      "nodes": {
+        "start": { "text": "The dying prisoner gasps: 'I can't go on...'", "options": [
+          { "text": "What happened?", "nextNode": "what_happened" },
+          { "text": "How do I get out?", "nextNode": "way_out" },
+          { "text": "Goodbye.", "nextNode": null }
+        ]},
+        "what_happened": { "text": "'Demons attacked the castle... The King fled, but left his seal in the throne room.'", "options": [{ "text": "Thanks.", "nextNode": null }]},
+        "way_out": { "text": "'Find the armory... you won't survive without a weapon. The main gate is sealed by magic. You need the Royal Seal and the Magic Crystal.'", "options": [{ "text": "Thanks.", "nextNode": null }]}
+      }
+    },
+    "guard_dialog": {
+      "startNode": "start",
+      "nodes": {
+        "start": { "text": "The drunk guard mumbles: '*hic* Who goes there?'", "options": [
+          { "text": "Which way is out?", "nextNode": "directions" },
+          { "text": "Never mind.", "nextNode": null }
+        ]},
+        "directions": { "text": "'North is the guard tower, watch out for goblins. East is the armory. Past the armory is the kitchen.'", "options": [{ "text": "Thanks.", "nextNode": null }]}
+      }
+    },
+    "cook_dialog": {
+      "startNode": "start",
+      "nodes": {
+        "start": { "text": "Martha the Cook smiles: 'Hello dear! Hungry? Type shop to see what I have.'", "options": [
+          { "text": "What's happening in the castle?", "nextNode": "info" },
+          { "text": "Thanks.", "nextNode": null }
+        ]},
+        "info": { "text": "'Demons came through a portal. Knight Aldric in the great hall knows more.'", "options": [{ "text": "Thanks.", "nextNode": null }]}
+      }
+    },
+    "knight_dialog": {
+      "startNode": "start",
+      "nodes": {
+        "start": { "text": "Knight Aldric eyes you suspiciously: 'Who are you? Another escapee from the dungeons?'", "options": [
+          { "text": "I want to escape the castle.", "nextNode": "escape" },
+          { "text": "I'll leave.", "nextNode": null }
+        ]},
+        "escape": { "text": "'The gate is sealed by demon magic. You need the Royal Seal and the Magic Crystal. The seal should be here in the hall. The crystal is in the north tower. And then... you must defeat the demon.'", "options": [{ "text": "Thanks.", "nextNode": null }]}
+      }
+    },
+    "librarian_dialog": {
+      "startNode": "start",
+      "nodes": {
+        "start": { "text": "Librarian Erasmus looks up: 'Ah, a visitor!'", "options": [
+          { "text": "Do you know anything about the demons?", "nextNode": "demons" },
+          { "text": "Goodbye.", "nextNode": null }
+        ]},
+        "demons": { "text": "'Demons have a weakness — magical artifacts. The crystal in the north tower and the King's seal are the key.'", "options": [{ "text": "Useful!", "nextNode": null }]}
+      }
+    },
+    "alchemist_dialog": {
+      "startNode": "start",
+      "nodes": {
+        "start": { "text": "Alchemist Zoran glances at you: 'Want potions? Type shop.'", "options": [{ "text": "Thanks.", "nextNode": null }]}
+      }
+    },
+    "demon_dialog": {
+      "startNode": "start",
+      "nodes": {
+        "start": { "text": "The Demon roars: 'MORTAL! NONE SHALL PASS!'", "options": [
+          { "text": "Get out of my way!", "nextNode": "fight" },
+          { "text": "I'd better leave...", "nextNode": null }
+        ]},
+        "fight": { "text": "'HA HA HA! Prepare to die!'", "options": [{ "text": "We'll see!", "nextNode": null }]}
+      }
+    }
+  }
+}
