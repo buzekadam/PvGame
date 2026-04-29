@@ -118,6 +118,31 @@ namespace PvServer
                 if (string.IsNullOrWhiteSpace(name)) name = "Adventurer";
                 player.Name = name.Trim();
 
+                // --- DUPLICATE NAME CHECK ---
+                // We must prevent two players from connecting with the same name,
+                // because the save system and message routing both use the name
+                // as a unique identifier. If we allow duplicates, the game state
+                // would break (wrong player gets messages, saves overwrite each other).
+                //
+                // BEST PRACTICE in C#: When comparing strings where case should
+                // not matter (e.g., "Hero" == "hero" == "HERO"), use:
+                //   string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
+                // This is safer and faster than converting both to .ToLower().
+                bool nameAlreadyTaken;
+                lock (_lock)
+                {
+                    nameAlreadyTaken = _players.Any(p =>
+                        string.Equals(p.Name, player.Name, StringComparison.OrdinalIgnoreCase));
+                }
+
+                if (nameAlreadyTaken)
+                {
+                    await client.SendAsync("This name is already in use. Please reconnect with a different name.");
+                    await _logger.Info($"Rejected duplicate name: {player.Name} from {ep}");
+                    tcp.Close();
+                    return; // Exit this method cleanly — the server keeps running for everyone else
+                }
+
                 await _logger.PlayerConnect(player.Name, ep);
 
                 // Try to load saved progress
