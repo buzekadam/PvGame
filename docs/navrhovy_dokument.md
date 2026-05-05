@@ -1,15 +1,15 @@
-# Design Document – MUD Text RPG Game (Castle Dungeon)
+# Návrhový dokument – MUD Textové RPG (Hradní žalář)
 
-## Pair Work Division
+## Rozdělení práce ve dvojici
 
-| Member | Responsibility |
-|--------|----------------|
-| Member 1 | Server logic (Server.cs, GameEngine.cs), communication protocol, game mechanics (combat, trading), logging, testing |
-| Member 2 | Game world (world.json, npcs.json, items.json, dialogs.json), client application, player persistence, documentation |
+| Člen | Zodpovědnost |
+|------|--------------|
+| Člen 1 | Serverová logika (Server.cs, GameEngine.cs), komunikační protokol, herní mechaniky (souboj, obchodování), logování, testování |
+| Člen 2 | Herní svět (world.json, npcs.json, items.json, dialogs.json), klientská aplikace, perzistence hráče, dokumentace |
 
 ---
 
-## Architecture Design
+## Návrh architektury
 
 ```text
 ┌─────────────────────────────────────────────────────┐
@@ -22,7 +22,7 @@
 │              ┌─────────────────────┼──────────┐      │
 │              │                     │          │      │
 │          GameWorld.cs         PlayerSave.cs   │      │
-│          (data loading)       (persistence)   │      │
+│          (načítání dat)       (perzistence)   │      │
 │              │                     │          │      │
 │              ▼                     ▼          ▼      │
 │     ┌────────────────┐    ┌──────────┐               │
@@ -38,164 +38,164 @@
 ┌─────────────────────────────┐
 │         PvClient            │
 │  Program.cs                 │
-│  - TCP connection to server │
-│  - Receiving messages       │
-│  - Sending commands         │
-│  - Colored output           │
+│  - TCP spojení se serverem  │
+│  - Přijímání zpráv          │
+│  - Odesílání příkazů        │
+│  - Barevný výstup           │
 │  client_config.json         │
 └─────────────────────────────┘
 ```
 
-### Models (PvServer/Models/)
+### Modely (PvServer/Models/)
 
-| Class | Description |
-|-------|-------------|
-| `Room` | Room with Id, Name, Description, Exits, Items, NpcIds, IsLocked, LockCondition |
-| `Player` | Player with HP, Attack, Defense, Gold, Inventory (No auth data) |
-| `Item` | Item with Type (weapon/armor/consumable/quest/key/misc), Value, Effect |
-| `Npc` | NPC with combat stats, DialogId, ShopId, Loot |
-| `DialogTree` | Tree-based dialog with nodes and options |
-| `Shop` | Shop with inventory and buy-back multiplier |
+| Třída | Popis |
+|-------|-------|
+| `Room` | Místnost s Id, Názvem, Popisem, Východy, Předměty, NpcIds, IsLocked, LockCondition |
+| `Player` | Hráč s HP, Útokem, Obranou, Zlatem, Inventářem (Bez autentizačních dat) |
+| `Item` | Předmět s Typem (zbraň/zbroj/spotřební/úkolový/klíč/ostatní), Hodnotou, Efektem |
+| `Npc` | NPC s bojovými statistikami, DialogId, ShopId, Kořistí (Loot) |
+| `DialogTree` | Stromový dialog s uzly a možnostmi |
+| `Shop` | Obchod s inventářem a násobitelem pro výkup |
 
 ---
 
-## Client-Server Communication
+## Popis komunikace mezi klientem a serverem
 
-### Protocol
+### Protokol
 - **Transport:** TCP (raw socket)
-- **Message Format:** Text lines terminated by `\r\n` (telnet-compatible)
-- **Encoding:** UTF-8
-- **Direction:** Full-duplex – both server and client can send messages at any time
+- **Formát zpráv:** Textové řádky ukončené `\r\n` (kompatibilní s telnetem)
+- **Kódování:** UTF-8
+- **Směr:** Plný duplex – server i klient mohou odesílat zprávy kdykoliv
 
-### Communication Phases
+### Fáze komunikace
 
-#### 1. Login
+#### 1. Přihlášení
 ```text
-Server → "=== Welcome to Castle Dungeon! ==="
-Server → "Enter your name:"
-Client → "TestHero"
-Server → "Welcome, TestHero! You are a new adventurer."
+Server → "=== Vítejte v Hradním žaláři! ==="
+Server → "Zadejte své jméno:"
+Klient → "TestHero"
+Server → "Vítej, TestHero! Jsi nový dobrodruh."
 ```
 
-#### 2. Game Commands
+#### 2. Herní příkazy
 ```text
-Client → "go north"
-Server → "--- Stone Corridor ---"
-Server → "A long stone corridor..."
-Server → "Exits: south, east, north"
-Server → "NPCs here: Drunk Guard"
+Klient → "go north"
+Server → "--- Kamenná chodba ---"
+Server → "Dlouhá kamenná chodba..."
+Server → "Východy: south, east, north"
+Server → "NPC zde: Drunk Guard"
 
-Client → "talk guard"
-Server → "The drunk guard mumbles: '*hic* Who goes there?'"
-Server → "  1) Which way is out?"
-Server → "  2) Never mind."
-Server → "Enter your choice:"
-Client → "1"
-Server → "North is the guard tower, watch out for goblins..."
+Klient → "talk guard"
+Server → "Opilý strážný mumlá: '*škyt* Kdo tam?'"
+Server → "  1) Kudy vede cesta ven?"
+Server → "  2) To je jedno."
+Server → "Zadejte svou volbu:"
+Klient → "1"
+Server → "Na severu je strážní věž, dej si pozor na gobliny..."
 
-Client → "attack goblin"
-Server → "You attacked Goblin Scout! You dealt 12 damage."
-Server → "Goblin Scout attacks back! It dealt 5 damage."
-Server → "Your HP: 45/50 | Goblin Scout HP: 18/30"
+Klient → "attack goblin"
+Server → "Zaútočil jsi na Goblin Scout! Způsobil jsi 12 poškození."
+Server → "Goblin Scout vrací útok! Způsobil ti 5 poškození."
+Server → "Tvé HP: 45/50 | Goblin Scout HP: 18/30"
 ```
 
-#### 3. Multi-player Communication
+#### 3. Komunikace pro více hráčů
 ```text
-Client A → "say Hello everyone!"
-Server → Client A: "[Room] You: Hello everyone!"
-Server → Client B: "[Room] TestHero: Hello everyone!"
+Klient A → "say Ahoj všichni!"
+Server → Klient A: "[Místnost] Ty: Ahoj všichni!"
+Server → Klient B: "[Místnost] TestHero: Ahoj všichni!"
 
-Client A → "shout Who is online?"
-Server → all: "[Shout] TestHero: Who is online?"
+Klient A → "shout Kdo je online?"
+Server → všichni: "[Křik] TestHero: Kdo je online?"
 ```
 
 ---
 
-## Game World Outline
+## Náčrt herního světa
 
-### Theme
-Escape from a crumbling castle besieged by an enemy army and demons. The player wakes up in a dungeon and must find a way out.
+### Téma
+Útěk z rozpadajícího se hradu obleženého nepřátelskou armádou a démony. Hráč se probudí v žaláři a musí najít cestu ven.
 
-### Map (12 rooms)
+### Mapa (12 místností)
 
 ```text
-                    North Tower
+                    Severní věž
                         |
-Dark Dungeon ── Corridor ── Guard Tower ── Ramparts
+Temný žalář ── Chodba ── Strážní věž ── Hradby
                   |
-               Armory ── Kitchen ── Great Hall ── Courtyard ── Main Gate [BOSS]
-                                          |
-                                     Library [🔒] ── Alchemy Lab
+             Zbrojnice ── Kuchyně ── Velká síň ── Nádvoří ── Hlavní brána [BOSS]
+                                        |
+                                   Knihovna [🔒] ── Alchymistická laboratoř
 ```
 
-### NPC Characters (9)
+### NPC Postavy (9)
 
-| NPC | Room | Type | Function |
-|-----|------|------|----------|
-| Dying Prisoner | Dungeon | Dialog | Story hints |
-| Drunk Guard | Corridor | Dialog | Castle information |
-| Goblin Scout | Guard Tower | Enemy | HP 30, Attack 8 |
-| Orc Warrior | Ramparts | Enemy | HP 45, Attack 12 |
-| Martha the Cook | Kitchen | Shopkeeper | Sells food and potions |
-| Knight Aldric | Great Hall | Dialog | Quest hints |
-| Librarian Erasmus | Library | Dialog | Info on artifacts |
-| Alchemist Zoran | Alchemy Lab | Shopkeeper | Sells potions |
-| Castle Demon | Main Gate | Boss | HP 80, Attack 18 |
+| NPC | Místnost | Typ | Funkce |
+|-----|----------|-----|--------|
+| Umírající vězeň | Žalář | Dialog | Příběhové nápovědy |
+| Opilý strážný | Chodba | Dialog | Informace o hradu |
+| Gobliní průzkumník | Strážní věž | Nepřítel | HP 30, Útok 8 |
+| Orkský válečník | Hradby | Nepřítel | HP 45, Útok 12 |
+| Kuchařka Marta | Kuchyně | Obchodník | Prodává jídlo a lektvary |
+| Rytíř Aldric | Velká síň | Dialog | Nápovědy k úkolům |
+| Knihovník Erasmus | Knihovna | Dialog | Informace o artefaktech |
+| Alchymista Zoran | Alchymistická laboratoř | Obchodník | Prodává lektvary |
+| Hradní démon | Hlavní brána | Boss | HP 80, Útok 18 |
 
-### Items (13)
+### Předměty (13)
 
-| Item | Type | Effect |
-|------|------|--------|
-| Old Key | key | Unlocks library |
-| Steel Sword | weapon | +10 attack |
-| Wooden Shield | armor | +5 defense |
-| Health Potion | consumable | +30 HP |
-| Strength Potion | consumable | +5 attack for 3 turns |
-| Royal Seal | quest | Artifact for the gate |
-| Magic Crystal | quest | Artifact for the gate |
-| Scroll of Strength | consumable | Permanent +3 attack |
-| ... and others | | |
-
----
-
-## Game Objective (P1)
-
-1. Find the **Royal Seal** (Great Hall)
-2. Find the **Magic Crystal** (North Tower)
-3. Unlock the **Main Gate** (both artifacts)
-4. Defeat the **Castle Demon** at the gate
-5. → **GAME COMPLETED** → saved to leaderboard
+| Předmět | Typ | Efekt |
+|---------|-----|-------|
+| Starý klíč | klíč | Odemyká knihovnu |
+| Ocelový meč | zbraň | +10 útok |
+| Dřevěný štít | zbroj | +5 obrana |
+| Lektvar zdraví | spotřební | +30 HP |
+| Lektvar síly | spotřební | +5 útok na 3 tahy |
+| Královská pečeť | úkolový | Artefakt k bráně |
+| Magický krystal | úkolový | Artefakt k bráně |
+| Svitek síly | spotřební | Trvalý +3 útok |
+| ... a další | | |
 
 ---
 
-## Chosen Game Mechanics
+## Cíl hry (P1)
 
-| # | Mechanic | Justification |
-|---|----------|---------------|
-| M1 | Player communication | `say` (room), `shout` (global), join/leave notifications |
-| M2 | NPC combat | Turn-based combat, loot, stats – core RPG mechanic |
-| M4 | Trading | Economy (gold), shopkeepers in kitchen and alchemy lab |
-| M5 | Branching dialogs | Tree-based dialogs from files with player choices |
-| M11 | Locked rooms | Library (key), Main Gate (2 artifacts) |
+1. Najít **Královskou pečeť** (Velká síň)
+2. Najít **Magický krystal** (Severní věž)
+3. Odemknout **Hlavní bránu** (oba artefakty)
+4. Porazit **Hradního démona** u brány
+5. → **HRA DOKONČENA** → uloženo do žebříčku
 
 ---
 
-## External Files Format
+## Volba herních mechanik
 
-All game data is in **JSON** format:
+| # | Mechanika | Zdůvodnění |
+|---|-----------|------------|
+| M1 | Komunikace hráčů | `say` (místnost), `shout` (globální), upozornění na připojení/odpojení |
+| M2 | Souboj s NPC | Tahový souboj, kořist, statistiky – základní RPG mechanika |
+| M4 | Obchodování | Ekonomika (zlato), obchodníci v kuchyni a laboratoři |
+| M5 | Větvené dialogy | Stromové dialogy ze souborů s volbami hráče |
+| M11 | Zamčené místnosti | Knihovna (klíč), Hlavní brána (2 artefakty) |
 
-| File | Content |
-|------|---------|
-| `world.json` | Rooms, exits, connections, locks |
-| `npcs.json` | NPCs with combat stats, loot, dialog/shop references |
-| `items.json` | Items with types, values, effects |
-| `dialogs.json` | Tree-based dialogs (nodes + options) |
-| `shops.json` | Shop inventories |
-| `server_config.json` | Port, paths, server settings |
-| `client_config.json` | IP, port for the client |
+---
 
-### Config vs. Resources vs. External Files
+## Formát externích souborů
 
-- **Config:** `server_config.json`, `client_config.json` – application settings
-- **Game Data (external):** `world.json`, `npcs.json`, `items.json`, `dialogs.json`, `shops.json` – game content modifiable without recompilation
-- **User Data:** `Saves/*.json` (saved games), `Logs/*.log` (logs)
+Všechna herní data jsou ve formátu **JSON**:
+
+| Soubor | Obsah |
+|--------|-------|
+| `world.json` | Místnosti, východy, propojení, zámky |
+| `npcs.json` | NPC s bojovými statistikami, kořistí, odkazy na dialogy/obchody |
+| `items.json` | Předměty s typy, hodnotami, efekty |
+| `dialogs.json` | Stromové dialogy (uzly + možnosti) |
+| `shops.json` | Inventáře obchodů |
+| `server_config.json` | Port, cesty, nastavení serveru |
+| `client_config.json` | IP, port pro klienta |
+
+### Konfigurace vs. Zdroje vs. Externí soubory
+
+- **Konfigurace:** `server_config.json`, `client_config.json` – nastavení aplikace
+- **Herní data (externí):** `world.json`, `npcs.json`, `items.json`, `dialogs.json`, `shops.json` – obsah hry upravitelný bez rekompilace
+- **Uživatelská data:** `Saves/*.json` (uložené hry), `Logs/*.log` (logy)
