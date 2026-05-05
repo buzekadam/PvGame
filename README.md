@@ -33,17 +33,9 @@ Textová RPG hra pro více hráčů v C# (klient-server).
 ### Krok 2 – Otevřete PuTTY na druhém počítači
 - Spusťte PuTTY.
 - Do pole **Host Name** zadejte IP adresu serveru (např. `192.168.1.42`).
-- Do pole **Port** zadejte `8888`.
+- Do pole **Port** zadejte `5000`.
 - Typ připojení nastavte na **Raw** (ne SSH).
 - Klikněte na **Open**.
 
-### Krok 3 – Hrajte
-- Zobrazí se uvítací zpráva serveru – zadejte jméno a hrajte.
-
-> **Tip:** Pokud se PuTTY nepřipojí, na počítači se serverem povolte port 8888 ve Windows Firewall.
-
----
-
 ## Poznámky
-- Nastavení sítě: `client_config.json` a `server_config.json`.
-- Pokud se klient nepřipojí, zkontrolujte firewall (port 8888).
+- Nastavení sítě: `client_config.json` a `server_config.json`
